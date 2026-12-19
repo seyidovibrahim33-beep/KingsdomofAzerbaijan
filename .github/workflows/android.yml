@@ -33,9 +33,17 @@ jobs:
 
       - name: Extract project
         run: |
-          mkdir project
+          mkdir -p project
           unzip -q KingdomsOfAzerbaijan-Android-Studio-Project.zip -d project
-          echo "PROJECT_DIR=$(dirname "$(find project -name settings.gradle -print -quit)")" >> "$GITHUB_ENV"
+
+          PROJECT_DIR=$(dirname "$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")
+
+          if [ -z "$PROJECT_DIR" ] || [ "$PROJECT_DIR" = "." ]; then
+            echo "ERROR: settings.gradle tapılmadı!"
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: gradle -p "$PROJECT_DIR" assembleDebug
@@ -44,5 +52,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KingdomsOfAzerbaijan-APK
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
           
